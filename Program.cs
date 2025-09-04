@@ -2,110 +2,129 @@ using System.Linq;
 using Raven.Client.Documents;
 using Raven.Client.Documents.AI;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
-using System;
+using Terminal.Gui;
 using Orders;
+using Chat;
+using Terminal.Gui.Input;
+using System;
 
 using var store = new DocumentStore
 {
-    Urls = new[] { "http://localhost:8080" },
+    Urls = ["http://localhost:8080"],
     Database = "orders"
 };
 store.Initialize();
 
-var cartId = "carts/my-cart";
-var currentCart = new Orders.Cart();
+var view = new View();
+
+var cartId = "carts/mine";
+var conversationId = "chats/";
 
 var conversation = store.AI.Conversation(
     agentId: "orders-agent",
-    conversationId: "chats/0000000000000009111-A",
+    conversationId: conversationId,
     new AiConversationCreationOptions
     {
         Parameters = new()
         {
             ["company"] = "companies/1-A"
-        },
+        }
     });
 
-conversation.Handle<AddToCartArgs>("AddToCart", async args =>
+conversation.Handle<AddToCartArgs>("AddToCart", args =>
 {
-    using var sess = store.OpenAsyncSession();
-    var product = await sess.LoadAsync<Orders.Product>(args.ProductId);
-    if (currentCart.Items.TryGetValue(args.ProductId, out var existing))
-        existing.Quantity += args.Quantity;
+    using var session = store.OpenSession();
+    var product = session.Load<Product>(args.ProductId);
+    var currentCart = session.Load<Cart>(cartId) ?? new Cart
+    {
+        Id = cartId,
+        Items = []
+    };
+    if (currentCart.Items.TryGetValue(args.ProductId, out var existing) is false)
+    {
+        currentCart.Items[args.ProductId] = new Orders.CartItem
+        {
+            ProductId = args.ProductId,
+            Quantity = args.Quantity,
+            Price = product.PricePerUnit
+        };
+    }
     else
-        currentCart.Items[args.ProductId] = new Orders.CartItem { ProductId = args.ProductId, Quantity = args.Quantity, Price = product.PricePerUnit };
+    {
+        existing.Quantity += args.Quantity;
+    }
+    session.Store(currentCart);
+    session.SaveChanges();
     return "Added to cart";
 });
 
-var conversationId = "new conversation";
-while (true)
-{
-    using var session = store.OpenAsyncSession();
-    currentCart = await session.LoadAsync<Orders.Cart>(cartId) ?? new Orders.Cart { Id = cartId };
 
-    Console.Write($"({conversationId})> ");
-    var userInput = Console.ReadLine();
-    if (string.Equals(userInput, "exit", StringComparison.OrdinalIgnoreCase))
-        break;
-    conversation.SetUserPrompt(userInput);
-    var result = await conversation.StreamAsync<ModelAnswer>(x => x.Reply, async s =>
+
+void DisplayModelAnswer(ModelAnswer answer)
+{
+    using var session = store.OpenSession();
+    var products = session.Include<Product>(x => x.Category).Load(answer.ProductIds);
+    var orders = session.Include<Order>(x => x.Company).Load(answer.OrderIds);
+    var currentCart = session.Include<Cart>(x => x.Items.Keys).Load(cartId) ?? new Cart
     {
-        Console.Write(s);
+        Id = cartId,
+        Items = []
+    };
+
+    var productItems = products.Values.Select(p =>
+    {
+        var category = session.Load<Category>(p.Category);
+        return $"🛒 {p.Name} \t ${p.PricePerUnit} \t {category?.Name ?? p.Category}";
+    }).ToList();
+
+    var orderItems = orders.Values.Select(o =>
+    {
+        decimal total = o.Lines?.Sum(l => l.PricePerUnit * l.Quantity * (1 - l.Discount)) ?? 0;
+        var company = session.Load<Company>(o.Company);
+        return $"📦 {o.OrderedAt:yyyy-MM-dd} \t {company?.Name ?? o.Company} \t Total: ${total + o.Freight}";
+    }).ToList();
+    var cartItems = currentCart.Items.Values.Select(i =>
+    {
+        var product = session.Load<Product>(i.ProductId);
+        return $"🛒 {product?.Name ?? i.ProductId} \t x {i.Quantity} \t ${i.Price * i.Quantity}";
+    }).ToList();
+    view.AppendToChat($"\n\n");
+    view.UpdateLists(productItems, orderItems, cartItems);
+}
+
+view.InputKeyDown += (sender, key) =>
+{
+    if (key != Key.Enter)
+        return;
+
+    var userPrompt = view.ConsumeInputText();
+    view.AppendToChat($"> {userPrompt}\n\n");
+
+    Task.Run(async () =>
+    {
+        try
+        {
+            conversation.SetUserPrompt(userPrompt);
+            var result = await conversation.StreamAsync<ModelAnswer>(x => x.Reply, s =>
+            {
+                view.AppendToChat(s);
+                return Task.CompletedTask;
+            });
+            DisplayModelAnswer(result.Answer);
+        }
+        catch (Exception ex)
+        {
+            view.AppendToChat($"\nError: {ex}\n");
+        }
+        finally
+        {
+            view.EnableChatInput();
+        }
     });
-    conversationId = conversation.Id;
+};
 
-    await session.StoreAsync(currentCart);
-    await session.SaveChangesAsync();
+view.Run();
 
-    Console.WriteLine();
-    await PrintResultsAsync(store, result.Answer);
-    if (currentCart.Items.Any())
-    {
-        await PrintCartAsync(store, currentCart);
-    }
-
-}
-
-async Task PrintResultsAsync(IDocumentStore store, ModelAnswer answer)
-{
-    using var session = store.OpenAsyncSession();
-    var products = await session.Include<Orders.Product>(x => x.Category).LoadAsync(answer.ProductIds);
-    var orders = await session.Include<Orders.Order>(x => x.Company).LoadAsync(answer.OrderIds);
-
-    foreach (var (id, product) in products)
-    {
-        var category = await session.LoadAsync<Orders.Category>(product.Category);
-        Console.WriteLine($"💳 {product.Name} - ${product.PricePerUnit} - {category?.Name ?? product.Category}");
-    }
-
-    foreach (var (id, order) in orders)
-    {
-        decimal total = order.Lines?.Sum(l => l.PricePerUnit * l.Quantity * (1 - l.Discount)) ?? 0;
-        var company = await session.LoadAsync<Orders.Company>(order.Company);
-        Console.WriteLine($"📦 {order.OrderedAt:yyyy-MM-dd} - {company?.Name ?? order.Company} - Total: ${total + order.Freight}");
-    }
-}
-
-async Task PrintCartAsync(IDocumentStore store, Orders.Cart cart)
-{
-    using var session = store.OpenAsyncSession();
-    await session.Include<Orders.Product>(x => x.Category)
-        .LoadAsync(cart.Items.Keys);// load once to the session
-
-    Console.WriteLine("Cart:");
-    decimal total = 0;
-    foreach (var (id, item) in cart.Items)
-    {
-        var product = await session.LoadAsync<Orders.Product>(id);
-        var subtotal = item.Price * item.Quantity;
-        total += subtotal;
-        var category = await session.LoadAsync<Orders.Category>(product.Category);
-        var categoryName = category?.Name ?? product.Category;
-        Console.WriteLine($"🛒 {product.Name} x{item.Quantity} - ${subtotal} ({categoryName})");
-    }
-    Console.WriteLine($"Total: ${total}");
-}
 
 public record ModelAnswer(string Reply, string[] ProductIds, string[] OrderIds);
 public record AddToCartArgs(string ProductId, int Quantity);
