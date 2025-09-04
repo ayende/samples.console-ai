@@ -1,0 +1,85 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.log
+*.tmp
+*.temp
+
+# Visual Studio
+.vs/
+*.sln.cache
+*.suo
+*.user
+*.aps
+*.pch
+*.vspscc
+*_i.c
+*_p.c
+*.ncb
+*.suo
+*.tlb
+*.tlh
+*.tmp
+*.tmp_proj
+*.log
+*.vspscc
+*.vssscc
+.builds
+*.pidb
+*.svclog
+*.svcmap
+
+# ReSharper
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+
+# TeamCity
+_TeamCity*
+
+# DotCover
+*.dotCover
+
+# NCrunch
+_NCrunch_*
+.*crunch*.local.xml
+
+# MightyMoose
+*.mm.*
+AutoTest.Net/
+
+# Web workbench
+*.wbk
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Resharper
+*.DotSettings
+
+# NuGet
+packages/
+*.nupkg
+
+# JetBrains Rider
+.idea/
+
+# macOS
+.DS_Store
+
+# Linux
+*~
+
+# Node.js (if applicable)
+node_modules/
+npm-debug.log*
+
+# Temporary files
+*.swp
+*.swo
+*~
