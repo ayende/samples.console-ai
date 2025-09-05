@@ -2,9 +2,10 @@ using System.Linq;
 using Raven.Client.Documents;
 using Raven.Client.Documents.AI;
 using System.Threading.Tasks;
-using Orders;
 using Chat;
 using System;
+using System.Collections.Generic;
+using Raven.Client.Documents.Session;
 
 using var store = new DocumentStore
 {
@@ -18,6 +19,9 @@ var view = new View();
 var id = Guid.NewGuid().ToString();
 var cartId = "carts/" + id;
 var conversationId = "chats/" + id;
+
+var modelAnswerHandler = new ShoppingDataRepository(store, cartId, view);
+
 
 var conversation = store.AI.Conversation(
     agentId: "orders-agent",
@@ -34,23 +38,20 @@ conversation.Handle<AddToCartArgs>("AddToCart", args =>
 {
     using var session = store.OpenSession();
     var product = session.Load<Product>(args.ProductId);
-    var currentCart = session.Load<Cart>(cartId) ?? new Cart
-    {
-        Id = cartId,
-        Items = []
-    };
+    var currentCart = session.Load<Cart>(cartId) ?? new Cart(cartId, []);
     if (currentCart.Items.TryGetValue(args.ProductId, out var existing) is false)
     {
-        currentCart.Items[args.ProductId] = new Orders.CartItem
-        {
-            ProductId = args.ProductId,
-            Quantity = args.Quantity,
-            Price = product.PricePerUnit
-        };
+        currentCart.Items[args.ProductId] = new CartItem(
+            args.ProductId,
+            product.Name,
+            args.Quantity,
+            product.PricePerUnit
+        );
     }
     else
     {
-        existing.Quantity += args.Quantity;
+        var updatedItem = existing with { Quantity = existing.Quantity + args.Quantity };
+        currentCart.Items[args.ProductId] = updatedItem;
     }
     session.Store(currentCart);
     session.SaveChanges();
@@ -67,48 +68,7 @@ view.OnPrompt += async userPrompt =>
         return Task.CompletedTask;
     });
     view.AppendToChat($"\n\n");
-    DisplayModelAnswer(result.Answer);
+    modelAnswerHandler.DisplayModelAnswer(result.Answer);
 };
 
 view.Run();
-
-
-void DisplayModelAnswer(ModelAnswer answer)
-{
-    using var session = store.OpenSession();
-    var products = session.Include<Product>(x => x.Category).Load(answer.ProductIds);
-    var orders = session.Include<Order>(x => x.Company).Load(answer.OrderIds);
-    var currentCart = session.Include<Cart>(x => x.Items.Keys).Load(cartId) ?? new Cart
-    {
-        Id = cartId,
-        Items = []
-    };
-
-    var productItems = products.Values.Select(p =>
-    {
-        var category = session.Load<Category>(p.Category);
-        return new ProductItem(p.Name, p.PricePerUnit, category?.Name ?? p.Category);
-    }).ToList();
-
-    var orderItems = orders.Values.Select(o =>
-    {
-        decimal total = o.Lines?.Sum(l => l.PricePerUnit * l.Quantity * (1 - l.Discount)) ?? 0;
-        var company = session.Load<Company>(o.Company);
-        return new OrderItem(o.OrderedAt.ToString("yyyy-MM-dd"), company?.Name ?? o.Company, total + o.Freight);
-    }).ToList();
-    var cartItems = currentCart.Items.Values.Select(i =>
-    {
-        var product = session.Load<Product>(i.ProductId);
-        return new CartItem(product?.Name ?? i.ProductId, i.Quantity, i.Price);
-    }).ToList();
-
-    view.UpdateModel(productItems, orderItems, cartItems);
-}
-
-public record ModelAnswer(string Reply, string[] ProductIds, string[] OrderIds);
-public record AddToCartArgs(string ProductId, int Quantity);
-public record CartItem(string Name, int Quantity, decimal Price);
-public record ProductItem(string Name, decimal Price, string Category);
-public record OrderItem(string Date, string Company, decimal Total);
-
-

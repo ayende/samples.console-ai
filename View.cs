@@ -12,6 +12,7 @@ namespace Chat
     using System;
     using System.Collections.Generic;
     using System.Collections.ObjectModel;
+    using System.Collections.Specialized;
     using System.Threading.Tasks;
     using Nito.Disposables;
     using Terminal.Gui;
@@ -73,7 +74,7 @@ namespace Chat
             Application.Run(this);
         }
 
-        public string ConsumeInputText()
+        private string ConsumeInputText()
         {
             var txt = chatInput.Text.ToString();
             chatInput.Text = "";
@@ -99,73 +100,80 @@ namespace Chat
             });
         }
 
-        internal void UpdateModel(List<ProductItem> productItems, List<OrderItem> orderItems, List<CartItem> cartItems)
+        private void UpdateProductsTable(ObservableCollection<ProductDisplay> productItems)
         {
-            Application.Invoke(() =>
+            if (productItems.Count > 0)
             {
-                // Update products table
-                if (productItems.Count > 0)
-                {
-                    var productsDataTable = new System.Data.DataTable();
-                    productsDataTable.Columns.Add("Name", typeof(string));
-                    productsDataTable.Columns.Add("Price", typeof(decimal));
-                    productsDataTable.Columns.Add("Category", typeof(string));
+                var productsDataTable = new System.Data.DataTable();
+                productsDataTable.Columns.Add("Name", typeof(string));
+                productsDataTable.Columns.Add("Price", typeof(decimal));
+                productsDataTable.Columns.Add("Category", typeof(string));
 
-                    foreach (var item in productItems)
-                    {
-                        productsDataTable.Rows.Add(item.Name, item.Price, item.Category);
-                    }
-
-                    matchingProductsTable.Table = new Terminal.Gui.Views.DataTableSource(productsDataTable);
-                    matchingProductsView.Visible = true;
-                }
-                else
+                foreach (var item in productItems)
                 {
-                    matchingProductsView.Visible = false;
+                    productsDataTable.Rows.Add(item.Name, item.Price, item.Category);
                 }
 
-                // Update related orders table
-                if (orderItems.Count > 0)
+                matchingProductsTable.Table = new Terminal.Gui.Views.DataTableSource(productsDataTable);
+                matchingProductsTable.Visible = true;
+            }
+            else
+            {
+                matchingProductsTable.Visible = false;
+            }
+        }
+
+        private void UpdateOrdersTable(ObservableCollection<OrderDisplay> orderItems)
+        {
+            if (orderItems.Count > 0)
+            {
+                var ordersDataTable = new System.Data.DataTable();
+                ordersDataTable.Columns.Add("Date", typeof(string));
+                ordersDataTable.Columns.Add("Company", typeof(string));
+                ordersDataTable.Columns.Add("Total", typeof(decimal));
+
+                foreach (var item in orderItems)
                 {
-                    var ordersDataTable = new System.Data.DataTable();
-                    ordersDataTable.Columns.Add("Date", typeof(string));
-                    ordersDataTable.Columns.Add("Company", typeof(string));
-                    ordersDataTable.Columns.Add("Total", typeof(decimal));
-
-                    foreach (var item in orderItems)
-                    {
-                        ordersDataTable.Rows.Add(item.Date, item.Company, item.Total);
-                    }
-
-                    relatedOrdersTable.Table = new Terminal.Gui.Views.DataTableSource(ordersDataTable);
-                    relatedOrdersView.Visible = true;
+                    ordersDataTable.Rows.Add(item.Date, item.Company, item.Total);
                 }
-                else
+
+                relatedOrdersTable.Table = new Terminal.Gui.Views.DataTableSource(ordersDataTable);
+                relatedOrdersTable.Visible = true;
+            }
+            else
+            {
+                relatedOrdersTable.Visible = false;
+            }
+        }
+
+        private void UpdateCartTable(ObservableCollection<CartItem> cartItems)
+        {
+            if (cartItems.Count > 0)
+            {
+                var cartDataTable = new System.Data.DataTable();
+                cartDataTable.Columns.Add("Name", typeof(string));
+                cartDataTable.Columns.Add("Quantity", typeof(int));
+                cartDataTable.Columns.Add("Price", typeof(decimal));
+
+                foreach (var item in cartItems)
                 {
-                    relatedOrdersView.Visible = false;
+                    cartDataTable.Rows.Add(item.ProductName, item.Quantity, item.Price);
                 }
 
-                // Update cart table
-                if (cartItems.Count > 0)
-                {
-                    var cartDataTable = new System.Data.DataTable();
-                    cartDataTable.Columns.Add("Name", typeof(string));
-                    cartDataTable.Columns.Add("Quantity", typeof(int));
-                    cartDataTable.Columns.Add("Price", typeof(decimal));
+                cartTable.Table = new Terminal.Gui.Views.DataTableSource(cartDataTable);
+                cartTable.Visible = true;
+            }
+            else
+            {
+                cartTable.Visible = false;
+            }
+        }
 
-                    foreach (var item in cartItems)
-                    {
-                        cartDataTable.Rows.Add(item.Name, item.Quantity, item.Price);
-                    }
-
-                    cartTable.Table = new Terminal.Gui.Views.DataTableSource(cartDataTable);
-                    cartView.Visible = true;
-                }
-                else
-                {
-                    cartView.Visible = false;
-                }
-            });
+        public void RefreshModel(ShoppingDataRepository model)
+        {
+            UpdateProductsTable(model.ProductItems);
+            UpdateOrdersTable(model.OrderItems);
+            UpdateCartTable(model.CartItems);
         }
     }
 }
