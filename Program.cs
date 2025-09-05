@@ -1,11 +1,8 @@
-using System.Linq;
 using Raven.Client.Documents;
 using Raven.Client.Documents.AI;
 using System.Threading.Tasks;
 using Chat;
 using System;
-using System.Collections.Generic;
-using Raven.Client.Documents.Session;
 
 using var store = new DocumentStore
 {
@@ -19,9 +16,6 @@ var view = new View();
 var id = Guid.NewGuid().ToString();
 var cartId = "carts/" + id;
 var conversationId = "chats/" + id;
-
-var modelAnswerHandler = new ShoppingDataRepository(store, cartId, view);
-
 
 var conversation = store.AI.Conversation(
     agentId: "orders-agent",
@@ -68,7 +62,8 @@ view.OnPrompt += async userPrompt =>
         return Task.CompletedTask;
     });
     view.AppendToChat($"\n\n");
-    modelAnswerHandler.DisplayModelAnswer(result.Answer);
+    var dataRepository = new ShoppingDataRepository(store, cartId, view);
+    dataRepository.DisplayModelAnswer(result.Answer);
 };
 
 view.Run();
