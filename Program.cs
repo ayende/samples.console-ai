@@ -74,21 +74,20 @@ void DisplayModelAnswer(ModelAnswer answer)
     var productItems = products.Values.Select(p =>
     {
         var category = session.Load<Category>(p.Category);
-        return $"🛒 {p.Name} \t ${p.PricePerUnit} \t {category?.Name ?? p.Category}";
+        return new ProductItem(p.Name, p.PricePerUnit, category?.Name ?? p.Category);
     }).ToList();
 
     var orderItems = orders.Values.Select(o =>
     {
         decimal total = o.Lines?.Sum(l => l.PricePerUnit * l.Quantity * (1 - l.Discount)) ?? 0;
         var company = session.Load<Company>(o.Company);
-        return $"📦 {o.OrderedAt:yyyy-MM-dd} \t {company?.Name ?? o.Company} \t Total: ${total + o.Freight}";
+        return new OrderItem(o.OrderedAt.ToString("yyyy-MM-dd"), company?.Name ?? o.Company, total + o.Freight);
     }).ToList();
     var cartItems = currentCart.Items.Values.Select(i =>
     {
         var product = session.Load<Product>(i.ProductId);
-        return $"🛒 {product?.Name ?? i.ProductId} \t x {i.Quantity} \t ${i.Price * i.Quantity}";
+        return new CartItem(product?.Name ?? i.ProductId, i.Quantity, i.Price);
     }).ToList();
-    view.AppendToChat($"\n\n");
     view.UpdateLists(productItems, orderItems, cartItems);
 }
 
@@ -98,7 +97,7 @@ view.InputKeyDown += (sender, key) =>
         return;
 
     var userPrompt = view.ConsumeInputText();
-    view.AppendToChat($"> {userPrompt}\n\n");
+    view.AppendToChat($"> {userPrompt}\n\nAI: ");
 
     Task.Run(async () =>
     {
@@ -110,6 +109,7 @@ view.InputKeyDown += (sender, key) =>
                 view.AppendToChat(s);
                 return Task.CompletedTask;
             });
+            view.AppendToChat($"\n\n");
             DisplayModelAnswer(result.Answer);
         }
         catch (Exception ex)
@@ -128,3 +128,6 @@ view.Run();
 
 public record ModelAnswer(string Reply, string[] ProductIds, string[] OrderIds);
 public record AddToCartArgs(string ProductId, int Quantity);
+public record CartItem(string Name, int Quantity, decimal Price);
+public record ProductItem(string Name, decimal Price, string Category);
+public record OrderItem(string Date, string Company, decimal Total);

@@ -12,6 +12,7 @@ namespace Chat
     using System;
     using System.Collections.Generic;
     using System.Collections.ObjectModel;
+    using Nito.Disposables;
     using Terminal.Gui;
     using Terminal.Gui.App;
     using Terminal.Gui.Input;
@@ -22,6 +23,7 @@ namespace Chat
         public View()
         {
             InitializeComponent();
+            SetupColors();
 
             KeyDown += (sender, e) =>
             {
@@ -32,6 +34,13 @@ namespace Chat
             };
             chatInput.KeyDown += (sender, e) => { InputKeyDown?.Invoke(sender, e); };
         }
+
+        private void SetupColors()
+        {
+            chatText.SchemeName = "Dialog";
+        }
+
+
 
         public event EventHandler<Key> InputKeyDown;
 
@@ -67,13 +76,72 @@ namespace Chat
             });
         }
 
-        internal void UpdateLists(List<string> productItems, List<string> orderItems, List<string> cartItems)
+        internal void UpdateLists(List<ProductItem> productItems, List<OrderItem> orderItems, List<CartItem> cartItems)
         {
             Application.Invoke(() =>
             {
-                matchingProductsList.SetSource(new ObservableCollection<string>(productItems));
-                relatedOrdersList.SetSource(new ObservableCollection<string>(orderItems));
-                cartList.SetSource(new ObservableCollection<string>(cartItems));
+                // Update products table
+                if (productItems.Count > 0)
+                {
+                    var productsDataTable = new System.Data.DataTable();
+                    productsDataTable.Columns.Add("Name", typeof(string));
+                    productsDataTable.Columns.Add("Price", typeof(decimal));
+                    productsDataTable.Columns.Add("Category", typeof(string));
+
+                    foreach (var item in productItems)
+                    {
+                        productsDataTable.Rows.Add(item.Name, item.Price, item.Category);
+                    }
+
+                    matchingProductsTable.Table = new Terminal.Gui.Views.DataTableSource(productsDataTable);
+                    matchingProductsView.Visible = true;
+                }
+                else
+                {
+                    matchingProductsView.Visible = false;
+                }
+
+                // Update related orders table
+                if (orderItems.Count > 0)
+                {
+                    var ordersDataTable = new System.Data.DataTable();
+                    ordersDataTable.Columns.Add("Date", typeof(string));
+                    ordersDataTable.Columns.Add("Company", typeof(string));
+                    ordersDataTable.Columns.Add("Total", typeof(decimal));
+
+                    foreach (var item in orderItems)
+                    {
+                        ordersDataTable.Rows.Add(item.Date, item.Company, item.Total);
+                    }
+
+                    relatedOrdersTable.Table = new Terminal.Gui.Views.DataTableSource(ordersDataTable);
+                    relatedOrdersView.Visible = true;
+                }
+                else
+                {
+                    relatedOrdersView.Visible = false;
+                }
+
+                // Update cart table
+                if (cartItems.Count > 0)
+                {
+                    var cartDataTable = new System.Data.DataTable();
+                    cartDataTable.Columns.Add("Name", typeof(string));
+                    cartDataTable.Columns.Add("Quantity", typeof(int));
+                    cartDataTable.Columns.Add("Price", typeof(decimal));
+
+                    foreach (var item in cartItems)
+                    {
+                        cartDataTable.Rows.Add(item.Name, item.Quantity, item.Price);
+                    }
+
+                    cartTable.Table = new Terminal.Gui.Views.DataTableSource(cartDataTable);
+                    cartView.Visible = true;
+                }
+                else
+                {
+                    cartView.Visible = false;
+                }
             });
         }
     }

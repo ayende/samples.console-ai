@@ -38,11 +38,17 @@ namespace Chat
 
         private Terminal.Gui.Views.ListView matchingProductsList;
 
+        private Terminal.Gui.Views.TableView matchingProductsTable;
+
         private Terminal.Gui.Views.FrameView relatedOrdersView;
 
         private Terminal.Gui.Views.ListView relatedOrdersList;
 
+        private Terminal.Gui.Views.TableView relatedOrdersTable;
+
         private Terminal.Gui.Views.ListView cartList;
+
+        private Terminal.Gui.Views.TableView cartTable;
 
         private void InitializeComponent()
         {
@@ -51,10 +57,13 @@ namespace Chat
             this.chatInput = new Terminal.Gui.Views.TextField();
             this.matchingProductsView = new Terminal.Gui.Views.FrameView();
             this.matchingProductsList = new Terminal.Gui.Views.ListView();
+            this.matchingProductsTable = new Terminal.Gui.Views.TableView();
             this.relatedOrdersView = new Terminal.Gui.Views.FrameView();
             this.relatedOrdersList = new Terminal.Gui.Views.ListView();
+            this.relatedOrdersTable = new Terminal.Gui.Views.TableView();
             this.cartView = new Terminal.Gui.Views.FrameView();
             this.cartList = new Terminal.Gui.Views.ListView();
+            this.cartTable = new Terminal.Gui.Views.TableView();
 
             this.Width = Dim.Fill(0);
             this.Height = Dim.Fill(0);
@@ -127,16 +136,19 @@ namespace Chat
             this.matchingProductsView.Title = "Matching Products";
             this.Add(this.matchingProductsView);
 
-            // Matching Products List
-            this.matchingProductsList.Width = Dim.Fill();
-            this.matchingProductsList.Height = Dim.Fill();
-            this.matchingProductsList.X = 0;
-            this.matchingProductsList.Y = 0;
-            this.matchingProductsList.Visible = true;
-            this.matchingProductsList.Arrangement = Terminal.Gui.ViewBase.ViewArrangement.Fixed;
-            this.matchingProductsList.CanFocus = true;
-            this.matchingProductsList.ShadowStyle = Terminal.Gui.ViewBase.ShadowStyle.None;
-            this.matchingProductsView.Add(this.matchingProductsList);
+            // Matching Products Table
+            this.matchingProductsTable.Width = Dim.Fill();
+            this.matchingProductsTable.Height = Dim.Fill();
+            this.matchingProductsTable.X = 0;
+            this.matchingProductsTable.Y = 0;
+            this.matchingProductsTable.Visible = true;
+            this.matchingProductsTable.Arrangement = Terminal.Gui.ViewBase.ViewArrangement.Fixed;
+            this.matchingProductsTable.CanFocus = true;
+            this.matchingProductsTable.ShadowStyle = Terminal.Gui.ViewBase.ShadowStyle.None;
+            this.matchingProductsTable.Style.ShowHorizontalHeaderOverline = true;
+            this.matchingProductsTable.Style.ShowHorizontalHeaderUnderline = true;
+            this.matchingProductsTable.Style.AlwaysShowHeaders = true;
+            this.matchingProductsView.Add(this.matchingProductsTable);
 
             // Related Orders View (bottom middle, 35% width, 20% height)
             this.relatedOrdersView.Width = Dim.Percent(35);
@@ -152,16 +164,19 @@ namespace Chat
             this.relatedOrdersView.Title = "Related Orders";
             this.Add(this.relatedOrdersView);
 
-            // Related Orders List
-            this.relatedOrdersList.Width = Dim.Fill();
-            this.relatedOrdersList.Height = Dim.Fill();
-            this.relatedOrdersList.X = 0;
-            this.relatedOrdersList.Y = 0;
-            this.relatedOrdersList.Visible = true;
-            this.relatedOrdersList.Arrangement = Terminal.Gui.ViewBase.ViewArrangement.Fixed;
-            this.relatedOrdersList.CanFocus = true;
-            this.relatedOrdersList.ShadowStyle = Terminal.Gui.ViewBase.ShadowStyle.None;
-            this.relatedOrdersView.Add(this.relatedOrdersList);
+            // Related Orders Table
+            this.relatedOrdersTable.Width = Dim.Fill();
+            this.relatedOrdersTable.Height = Dim.Fill();
+            this.relatedOrdersTable.X = 0;
+            this.relatedOrdersTable.Y = 0;
+            this.relatedOrdersTable.Visible = true;
+            this.relatedOrdersTable.Arrangement = Terminal.Gui.ViewBase.ViewArrangement.Fixed;
+            this.relatedOrdersTable.CanFocus = true;
+            this.relatedOrdersTable.ShadowStyle = Terminal.Gui.ViewBase.ShadowStyle.None;
+            this.relatedOrdersTable.Style.ShowHorizontalHeaderOverline = true;
+            this.relatedOrdersTable.Style.ShowHorizontalHeaderUnderline = true;
+            this.relatedOrdersTable.Style.AlwaysShowHeaders = true;
+            this.relatedOrdersView.Add(this.relatedOrdersTable);
 
             // Cart View (right side, 30% width, full height)
             this.cartView.Width = Dim.Percent(30);
@@ -177,17 +192,20 @@ namespace Chat
             this.cartView.Title = "Shopping Cart";
             this.Add(this.cartView);
 
-            // Cart List
-            this.cartList.Width = Dim.Fill();
-            this.cartList.Height = Dim.Fill();
-            this.cartList.X = 0;
-            this.cartList.Y = 0;
-            this.cartList.Visible = true;
-            this.cartList.Arrangement = Terminal.Gui.ViewBase.ViewArrangement.Fixed;
-            this.cartList.CanFocus = true;
-            this.cartList.ShadowStyle = Terminal.Gui.ViewBase.ShadowStyle.None;
+            // Cart Table
+            this.cartTable.Width = Dim.Fill();
+            this.cartTable.Height = Dim.Fill();
+            this.cartTable.X = 0;
+            this.cartTable.Y = 0;
+            this.cartTable.Visible = true;
+            this.cartTable.Arrangement = Terminal.Gui.ViewBase.ViewArrangement.Fixed;
+            this.cartTable.CanFocus = true;
+            this.cartTable.ShadowStyle = Terminal.Gui.ViewBase.ShadowStyle.None;
+            this.cartTable.Style.ShowHorizontalHeaderOverline = true;
+            this.cartTable.Style.ShowHorizontalHeaderUnderline = true;
+            this.cartTable.Style.AlwaysShowHeaders = true;
 
-            this.cartView.Add(this.cartList);
+            this.cartView.Add(this.cartTable);
         }
     }
 }
