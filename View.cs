@@ -12,6 +12,7 @@ namespace Chat
     using System;
     using System.Collections.Generic;
     using System.Collections.ObjectModel;
+    using System.Threading.Tasks;
     using Nito.Disposables;
     using Terminal.Gui;
     using Terminal.Gui.App;
@@ -32,7 +33,29 @@ namespace Chat
                     Application.RequestStop();
                 }
             };
-            chatInput.KeyDown += (sender, e) => { InputKeyDown?.Invoke(sender, e); };
+            chatInput.KeyDown += (sender, e) =>
+            {
+                if (e != Key.Enter)
+                    return;
+
+                var userPrompt = ConsumeInputText();
+                // let it run in the backup in async manner
+                Task.Run(async () =>
+                {
+                    try
+                    {
+                        await OnPrompt?.Invoke(userPrompt);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppendToChat($"Error: {ex.Message}\n");
+                    }
+                    finally
+                    {
+                        EnableChatInput();
+                    }
+                });
+            };
         }
 
         private void SetupColors()
@@ -42,7 +65,7 @@ namespace Chat
 
 
 
-        public event EventHandler<Key> InputKeyDown;
+        public event Func<string, Task> OnPrompt;
 
         public void Run()
         {
@@ -76,7 +99,7 @@ namespace Chat
             });
         }
 
-        internal void UpdateLists(List<ProductItem> productItems, List<OrderItem> orderItems, List<CartItem> cartItems)
+        internal void UpdateModel(List<ProductItem> productItems, List<OrderItem> orderItems, List<CartItem> cartItems)
         {
             Application.Invoke(() =>
             {

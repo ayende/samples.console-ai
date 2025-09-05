@@ -2,10 +2,8 @@ using System.Linq;
 using Raven.Client.Documents;
 using Raven.Client.Documents.AI;
 using System.Threading.Tasks;
-using Terminal.Gui;
 using Orders;
 using Chat;
-using Terminal.Gui.Input;
 using System;
 
 using var store = new DocumentStore
@@ -17,8 +15,9 @@ store.Initialize();
 
 var view = new View();
 
-var cartId = "carts/mine";
-var conversationId = "chats/";
+var id = Guid.NewGuid().ToString();
+var cartId = "carts/" + id;
+var conversationId = "chats/" + id;
 
 var conversation = store.AI.Conversation(
     agentId: "orders-agent",
@@ -58,6 +57,20 @@ conversation.Handle<AddToCartArgs>("AddToCart", args =>
     return "Added to cart";
 });
 
+view.OnPrompt += async userPrompt =>
+{
+    view.AppendToChat($"> {userPrompt}\n\nAI: ");
+    conversation.SetUserPrompt(userPrompt);
+    var result = await conversation.StreamAsync<ModelAnswer>(x => x.Reply, s =>
+    {
+        view.AppendToChat(s);
+        return Task.CompletedTask;
+    });
+    view.AppendToChat($"\n\n");
+    DisplayModelAnswer(result.Answer);
+};
+
+view.Run();
 
 
 void DisplayModelAnswer(ModelAnswer answer)
@@ -88,46 +101,14 @@ void DisplayModelAnswer(ModelAnswer answer)
         var product = session.Load<Product>(i.ProductId);
         return new CartItem(product?.Name ?? i.ProductId, i.Quantity, i.Price);
     }).ToList();
-    view.UpdateLists(productItems, orderItems, cartItems);
+
+    view.UpdateModel(productItems, orderItems, cartItems);
 }
-
-view.InputKeyDown += (sender, key) =>
-{
-    if (key != Key.Enter)
-        return;
-
-    var userPrompt = view.ConsumeInputText();
-    view.AppendToChat($"> {userPrompt}\n\nAI: ");
-
-    Task.Run(async () =>
-    {
-        try
-        {
-            conversation.SetUserPrompt(userPrompt);
-            var result = await conversation.StreamAsync<ModelAnswer>(x => x.Reply, s =>
-            {
-                view.AppendToChat(s);
-                return Task.CompletedTask;
-            });
-            view.AppendToChat($"\n\n");
-            DisplayModelAnswer(result.Answer);
-        }
-        catch (Exception ex)
-        {
-            view.AppendToChat($"\nError: {ex}\n");
-        }
-        finally
-        {
-            view.EnableChatInput();
-        }
-    });
-};
-
-view.Run();
-
 
 public record ModelAnswer(string Reply, string[] ProductIds, string[] OrderIds);
 public record AddToCartArgs(string ProductId, int Quantity);
 public record CartItem(string Name, int Quantity, decimal Price);
 public record ProductItem(string Name, decimal Price, string Category);
 public record OrderItem(string Date, string Company, decimal Total);
+
+
