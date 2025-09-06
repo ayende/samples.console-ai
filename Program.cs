@@ -24,7 +24,7 @@ var conversation = store.AI.Conversation(
     {
         Parameters = new()
         {
-            ["company"] = "companies/1-A"
+            ["company"] = "companies/20-A"
         }
     });
 
