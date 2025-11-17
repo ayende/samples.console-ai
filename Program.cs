@@ -11,6 +11,8 @@ using var store = new DocumentStore
 };
 store.Initialize();
 
+_ = ShoppingAgentConfiguration.CreateAgentAsync(store);
+
 var view = new View();
 
 var id = Guid.NewGuid().ToString();
@@ -18,13 +20,13 @@ var cartId = "carts/" + id;
 var conversationId = "chats/" + id;
 
 var conversation = store.AI.Conversation(
-    agentId: "orders-agent",
+    agentId: "shopping-agent",
     conversationId: conversationId,
     new AiConversationCreationOptions
     {
         Parameters = new()
         {
-            ["company"] = "companies/20-A"
+            ["userId"] = "companies/20-A"
         }
     });
 

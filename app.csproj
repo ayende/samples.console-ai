@@ -6,8 +6,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="RavenDB.Client" Version="7.1.4" />
         <PackageReference Include="Terminal.Gui" Version="2.0.0-develop.4519" />
-        <ProjectReference Include="..\ravendb-7.0\src\Raven.Client\Raven.Client.csproj" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     </ItemGroup>
 

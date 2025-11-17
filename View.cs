@@ -49,7 +49,7 @@ namespace Chat
                     }
                     catch (Exception ex)
                     {
-                        AppendToChat($"Error: {ex.Message}\n");
+                        AppendToChat($"Error: {ex}\n");
                     }
                     finally
                     {
